@@ -1,0 +1,2290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Микросервисный Чат</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #e5ddd5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            height: 100dvh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .chat-container {
+            background: #efeae2;
+            width: 100%;
+            max-width: 600px;
+            height: 90vh;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Шапка */
+        .header {
+            background: #008069;
+            color: white;
+            padding: 12px 15px;
+            font-weight: bold;
+            font-size: 1.05rem;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            z-index: 15;
+        }
+        .header-left {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        #headerText {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        #headerSub {
+            display: none;
+            font-size: 11.5px;
+            font-weight: normal;
+            color: rgba(255, 255, 255, 0.88);
+            margin-top: 2px;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .header-btn {
+            border: none;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 12.5px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+            position: relative;
+            display: none;
+            align-items: center;
+            gap: 4px;
+            transition: opacity 0.15s, background 0.15s;
+        }
+        .header-btn:hover { opacity: 0.92; }
+        #notifBtn { background: rgba(255, 255, 255, 0.18); color: #fff; }
+        #onlineBtn { background: rgba(255, 255, 255, 0.18); color: #fff; }
+        #adminBtn { background: #fff; color: #008069; }
+        #logoutBtn { background: #d32f2f; color: #fff; }
+        #logoutBtn:hover { background: #b71c1c; }
+
+        .notif-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #e53935;
+            color: #fff;
+            font-size: 10px;
+            min-width: 17px;
+            height: 17px;
+            border-radius: 10px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 0 4px;
+            box-sizing: border-box;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Всплывающие уведомления (Toast) */
+        #toastContainer {
+            position: absolute;
+            top: 62px;
+            left: 12px;
+            right: 12px;
+            z-index: 40;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .toast {
+            pointer-events: auto;
+            background: #ffffff;
+            color: #222;
+            border-radius: 8px;
+            padding: 10px 12px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+            border-left: 4px solid #008069;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 13px;
+            animation: toastIn 0.22s ease-out;
+        }
+        .toast-ban { border-left-color: #d32f2f; background: #fff5f5; }
+        .toast-unban { border-left-color: #2e7d32; background: #f1f8f2; }
+        .toast-warn { border-left-color: #ed6c02; background: #fff8ee; }
+        .toast-title { font-weight: bold; margin-bottom: 2px; font-size: 13.5px; }
+        .toast-close {
+            background: none;
+            border: none;
+            color: #777;
+            font-size: 16px;
+            cursor: pointer;
+            padding: 0 2px;
+            line-height: 1;
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Авторизация и регистрация */
+        .auth-box {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+        .auth-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 350px;
+            border-radius: 10px;
+            padding: 18px;
+            box-sizing: border-box;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .auth-tabs {
+            display: flex;
+            background: #f0f2f5;
+            border-radius: 8px;
+            padding: 3px;
+            gap: 4px;
+        }
+        .auth-tab {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: #555;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .auth-tab.active {
+            background: #008069;
+            color: #fff;
+        }
+        .auth-alert {
+            display: none;
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.35;
+        }
+        .auth-alert.error {
+            display: block;
+            background: #fdecea;
+            color: #a61d24;
+            border: 1px solid #f5c2c7;
+        }
+        .auth-alert.success {
+            display: block;
+            background: #e8f5e9;
+            color: #1b5e20;
+            border: 1px solid #a5d6a7;
+        }
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .field-group label {
+            font-size: 12px;
+            color: #444;
+            font-weight: 600;
+        }
+        .input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .auth-card input {
+            padding: 10px 12px;
+            width: 100%;
+            border-radius: 6px;
+            border: 1.5px solid #ccc;
+            box-sizing: border-box;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .auth-card input.with-toggle {
+            padding-right: 38px;
+        }
+        .auth-card input:focus {
+            border-color: #008069;
+        }
+        .auth-card input.input-invalid {
+            border-color: #d32f2f;
+            background: #fffafa;
+        }
+        .auth-card input.input-valid {
+            border-color: #2e7d32;
+        }
+        .toggle-pw-btn {
+            position: absolute;
+            right: 8px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 15px;
+            color: #666;
+            padding: 4px;
+            line-height: 1;
+        }
+        .field-hint {
+            font-size: 11px;
+            color: #777;
+            line-height: 1.3;
+        }
+        .field-feedback {
+            font-size: 11.5px;
+            line-height: 1.3;
+            min-height: 0;
+        }
+        .field-feedback.error { color: #c62828; }
+        .field-feedback.ok { color: #2e7d32; }
+
+        /* Индикатор надежности пароля */
+        .pw-strength-wrap {
+            display: none;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 2px;
+        }
+        .pw-strength-bar {
+            height: 4px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .pw-strength-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.2s, background 0.2s;
+        }
+        .pw-strength-label {
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .auth-submit {
+            padding: 12px;
+            width: 100%;
+            border-radius: 6px;
+            background-color: #008069;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 15px;
+            margin-top: 4px;
+        }
+        .auth-submit:hover { background-color: #016b58; }
+        .auth-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* Выпадающие панели (Уведомления, Онлайн, Админка) */
+        .dropdown-panel {
+            display: none;
+            background: #ffffff;
+            border-bottom: 2px solid #d1d7db;
+            padding: 12px 14px;
+            flex-shrink: 0;
+            max-height: 46%;
+            overflow-y: auto;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+            z-index: 10;
+        }
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 8px;
+        }
+        .panel-header h4 {
+            margin: 0;
+            color: #222;
+            font-size: 15px;
+        }
+        .panel-close-btn {
+            background: none;
+            border: none;
+            color: #666;
+            font-size: 18px;
+            cursor: pointer;
+            line-height: 1;
+            padding: 2px 6px;
+        }
+        .link-btn {
+            background: none;
+            border: none;
+            color: #008069;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 2px 4px;
+        }
+        .link-btn:hover { text-decoration: underline; }
+
+        /* Админ-панель фильтры и поиск */
+        .admin-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .admin-tabs {
+            display: flex;
+            gap: 6px;
+        }
+        .admin-tab {
+            flex: 1;
+            padding: 6px 8px;
+            border: 1px solid #d1d7db;
+            border-radius: 6px;
+            background: #f0f2f5;
+            color: #333;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .admin-tab.active {
+            background: #008069;
+            color: #fff;
+            border-color: #008069;
+        }
+        .admin-search {
+            padding: 7px 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .admin-search:focus { border-color: #008069; }
+
+        .admin-user-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            background: #f0f2f5;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            font-size: 13.5px;
+        }
+        .admin-user-row.banned-row {
+            background: #fff1f0;
+            border: 1px solid #ffccc7;
+        }
+        .user-info-col {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            flex: 1;
+        }
+        .user-main-line {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .user-sub-line {
+            font-size: 11.5px;
+            color: #666;
+            margin-top: 2px;
+        }
+        .ban-reason-line {
+            font-size: 11.5px;
+            color: #b71c1c;
+            margin-top: 3px;
+        }
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .dot-online { background: #2e7d32; }
+        .dot-offline { background: #9e9e9e; }
+        .dot-banned { background: #d32f2f; }
+
+        .role-pill {
+            font-size: 10.5px;
+            padding: 1px 6px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+        .pill-admin { background: #e0f2f1; color: #00695c; }
+        .pill-banned { background: #fdecea; color: #c62828; }
+        .pill-you { background: #e3f2fd; color: #1565c0; }
+
+        .row-actions {
+            display: flex;
+            gap: 5px;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+        .act-btn {
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 11.5px;
+            color: #fff;
+        }
+        .btn-ban { background: #d32f2f; }
+        .btn-ban:hover { background: #b71c1c; }
+        .btn-unban { background: #2e7d32; }
+        .btn-unban:hover { background: #1b5e20; }
+        .btn-role { background: #546e7a; }
+        .btn-role:hover { background: #37474f; }
+
+        /* Список уведомлений */
+        .notif-item {
+            padding: 8px 10px;
+            border-radius: 6px;
+            background: #f5f6f7;
+            margin-bottom: 6px;
+            border-left: 3px solid #008069;
+            font-size: 13px;
+        }
+        .notif-item.unread {
+            background: #e8f5e9;
+            font-weight: 500;
+        }
+        .notif-item.type-ban { border-left-color: #d32f2f; }
+        .notif-item.type-ban.unread { background: #fdecea; }
+        .notif-item.type-unban { border-left-color: #2e7d32; }
+        .notif-item.type-message_deleted { border-left-color: #ed6c02; }
+        .notif-item-head {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 3px;
+        }
+        .notif-item-title { font-weight: bold; color: #222; }
+        .notif-item-time { color: #777; font-size: 11px; }
+        .empty-state {
+            text-align: center;
+            color: #777;
+            font-size: 13px;
+            padding: 12px 0;
+        }
+
+        /* Лента сообщений */
+        #messages {
+            flex-grow: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .msg {
+            max-width: 85%;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: white;
+            font-size: 15px;
+            position: relative;
+            box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+            word-wrap: break-word;
+        }
+        .my-message {
+            align-self: flex-end;
+            background: #dcf8c6;
+            border-top-right-radius: 0;
+        }
+        .other-message {
+            align-self: flex-start;
+            border-top-left-radius: 0;
+        }
+        .system {
+            align-self: center;
+            background: #fff3cd;
+            color: #856404;
+            font-size: 12.5px;
+            text-align: center;
+            border-radius: 12px;
+            max-width: 90%;
+            padding: 6px 12px;
+        }
+
+        .meta {
+            font-size: 11.5px;
+            color: #666;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .meta-author {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .author-name { color: #008069; font-weight: bold; }
+        .my-message .author-name { color: #1b5e20; }
+        .author-login { color: #888; font-size: 11px; }
+        .meta-right {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+        .edited-tag {
+            font-style: italic;
+            font-size: 10.5px;
+            color: #888;
+        }
+        .msg-body {
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.38;
+        }
+        .msg-action-btn {
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 13px;
+            padding: 1px 4px;
+            border-radius: 4px;
+        }
+        .edit-btn { color: #455a64; }
+        .edit-btn:hover { background: rgba(0, 0, 0, 0.06); }
+        .delete-btn { color: #d32f2f; font-weight: bold; }
+        .delete-btn:hover { background: rgba(211, 47, 47, 0.1); }
+
+        /* Индикатор набора, переподключения и баннер блокировки */
+        #typingIndicator {
+            display: none;
+            padding: 4px 15px;
+            font-size: 12px;
+            color: #54656f;
+            background: rgba(239, 234, 226, 0.95);
+            font-style: italic;
+            flex-shrink: 0;
+        }
+        #reconnectBanner {
+            display: none;
+            background: #fff3cd;
+            color: #856404;
+            border-top: 1px solid #ffeeba;
+            padding: 7px 14px;
+            font-size: 12.5px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        #banBanner {
+            display: none;
+            background: #fdecea;
+            color: #a61d24;
+            border-top: 2px solid #d32f2f;
+            padding: 10px 14px;
+            font-size: 13px;
+            line-height: 1.35;
+            flex-shrink: 0;
+        }
+        #banBanner strong { display: block; margin-bottom: 2px; }
+
+        /* Поле ввода */
+        .input-area {
+            display: none;
+            padding: 10px;
+            background: #f0f2f5;
+            gap: 10px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .input-area input {
+            flex-grow: 1;
+            padding: 12px 15px;
+            border: none;
+            border-radius: 24px;
+            outline: none;
+            font-size: 15.5px;
+            background: #fff;
+        }
+        .input-area input:disabled {
+            background: #e2e4e7;
+            color: #777;
+            cursor: not-allowed;
+        }
+        .input-area button {
+            padding: 12px 20px;
+            background-color: #008069;
+            color: white;
+            border: none;
+            border-radius: 24px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 15px;
+            white-space: nowrap;
+        }
+        .input-area button:hover { background-color: #016b58; }
+        .input-area button:disabled {
+            background-color: #9e9e9e;
+            cursor: not-allowed;
+        }
+
+        /* Модальное окно (бан / разбан / редактирование) */
+        .modal-backdrop {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 50;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-box {
+            background: #fff;
+            width: 100%;
+            max-width: 380px;
+            border-radius: 10px;
+            padding: 18px;
+            box-sizing: border-box;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .modal-title {
+            margin: 0;
+            font-size: 16px;
+            color: #222;
+        }
+        .modal-desc {
+            font-size: 13px;
+            color: #555;
+            margin: 0;
+        }
+        .reason-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .reason-chip {
+            border: 1px solid #ccc;
+            background: #f5f5f5;
+            border-radius: 14px;
+            padding: 4px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            color: #333;
+        }
+        .reason-chip:hover { background: #e0f2f1; border-color: #008069; }
+        .modal-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+        }
+        .modal-input:focus { border-color: #008069; }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        .modal-btn {
+            padding: 8px 14px;
+            border-radius: 6px;
+            border: none;
+            font-weight: bold;
+            font-size: 13.5px;
+            cursor: pointer;
+        }
+        .modal-cancel { background: #e0e0e0; color: #333; }
+        .modal-confirm { background: #008069; color: #fff; }
+        .modal-confirm.danger { background: #d32f2f; }
+
+        @media (max-width: 600px) {
+            body { background: #efeae2; height: 100vh; height: 100dvh; }
+            .chat-container { height: 100%; border-radius: 0; box-shadow: none; max-width: 100%; }
+            .msg { max-width: 90%; }
+            .input-area { padding: 10px 8px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+            .input-area button { padding: 12px 15px; }
+            .header-btn { padding: 6px 8px; font-size: 12px; }
+            .auth-box { justify-content: flex-start; padding-top: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <!-- Шапка чата -->
+    <div class="header">
+        <div class="header-left">
+            <span id="headerText">Авторизация</span>
+            <span id="headerSub"></span>
+        </div>
+        <div class="header-actions">
+            <button id="notifBtn" class="header-btn" onclick="togglePanel('notifPanel')" title="Уведомления">
+                🔔<span id="notifBadge" class="notif-badge">0</span>
+            </button>
+            <button id="onlineBtn" class="header-btn" onclick="togglePanel('onlinePanel')" title="Пользователи онлайн">
+                👥 <span id="onlineCountBadge">0</span>
+            </button>
+            <button id="adminBtn" class="header-btn" onclick="togglePanel('adminPanel')">🛡 Админ</button>
+            <button id="logoutBtn" class="header-btn" onclick="logout()">Выход</button>
+        </div>
+    </div>
+
+    <!-- Всплывающие уведомления -->
+    <div id="toastContainer"></div>
+
+    <!-- Панель персональных уведомлений -->
+    <div id="notifPanel" class="dropdown-panel">
+        <div class="panel-header">
+            <h4>🔔 Ваши уведомления</h4>
+            <div style="display:flex; align-items:center; gap:6px;">
+                <button class="link-btn" onclick="markAllNotificationsRead()">Прочитать все</button>
+                <button class="panel-close-btn" onclick="closeAllPanels()">×</button>
+            </div>
+        </div>
+        <div id="notificationsList"></div>
+    </div>
+
+    <!-- Панель пользователей онлайн (доступна всем) -->
+    <div id="onlinePanel" class="dropdown-panel">
+        <div class="panel-header">
+            <h4>👥 Сейчас в чате</h4>
+            <button class="panel-close-btn" onclick="closeAllPanels()">×</button>
+        </div>
+        <div id="onlineUsersList"></div>
+    </div>
+
+    <!-- Панель администратора (все пользователи, бан/разбан, роли) -->
+    <div id="adminPanel" class="dropdown-panel">
+        <div class="panel-header">
+            <h4>🛡 Панель администратора</h4>
+            <button class="panel-close-btn" onclick="closeAllPanels()">×</button>
+        </div>
+        <div class="admin-controls">
+            <div class="admin-tabs">
+                <button class="admin-tab active" data-filter="all" onclick="setAdminFilter('all')">Все (<span id="countAll">0</span>)</button>
+                <button class="admin-tab" data-filter="online" onclick="setAdminFilter('online')">Онлайн (<span id="countOnline">0</span>)</button>
+                <button class="admin-tab" data-filter="banned" onclick="setAdminFilter('banned')">Бан (<span id="countBanned">0</span>)</button>
+            </div>
+            <input type="text" id="adminSearchInput" class="admin-search" placeholder="Поиск по имени или логину..." oninput="renderAdminUsers()">
+        </div>
+        <div id="adminUsersList"></div>
+    </div>
+
+    <!-- Экран авторизации и регистрации -->
+    <div class="auth-box" id="authBox">
+        <div class="auth-card">
+            <div class="auth-tabs">
+                <button id="tabLogin" class="auth-tab active" onclick="switchAuthTab('login')">Вход</button>
+                <button id="tabRegister" class="auth-tab" onclick="switchAuthTab('register')">Регистрация</button>
+            </div>
+
+            <div id="authAlert" class="auth-alert"></div>
+
+            <!-- Форма входа -->
+            <form id="loginForm" class="auth-form" onsubmit="event.preventDefault(); login();" novalidate>
+                <div class="field-group">
+                    <label for="loginUsername">Логин</label>
+                    <input type="text" id="loginUsername" placeholder="Введите логин" autocomplete="username">
+                </div>
+                <div class="field-group">
+                    <label for="loginPassword">Пароль</label>
+                    <div class="input-wrap">
+                        <input type="password" id="loginPassword" class="with-toggle" placeholder="Введите пароль" autocomplete="current-password">
+                        <button type="button" class="toggle-pw-btn" onclick="togglePasswordVisibility('loginPassword', this)" title="Показать/скрыть пароль">👁</button>
+                    </div>
+                </div>
+                <button type="submit" id="loginSubmitBtn" class="auth-submit">Войти</button>
+            </form>
+
+            <!-- Форма регистрации с интерактивной валидацией -->
+            <form id="registerForm" class="auth-form" style="display: none;" onsubmit="event.preventDefault(); register();" novalidate>
+                <div class="field-group">
+                    <label for="regDisplayName">Имя пользователя</label>
+                    <input type="text" id="regDisplayName" placeholder="Например: Иван Петров" maxlength="40" autocomplete="name"
+                           oninput="validateDisplayNameField(false)" onblur="validateDisplayNameField(true)">
+                    <span class="field-hint">Отображается в чате (2–40 символов, буквы/цифры/пробел)</span>
+                    <span id="errDisplayName" class="field-feedback"></span>
+                </div>
+
+                <div class="field-group">
+                    <label for="regUsername">Логин</label>
+                    <input type="text" id="regUsername" placeholder="Например: ivan_petrov" maxlength="24" autocomplete="username"
+                           oninput="onRegUsernameInput()" onblur="validateUsernameField(true)">
+                    <span class="field-hint">3–24 символа, начинается с латинской буквы (a-z, 0-9, _ . -)</span>
+                    <span id="errUsername" class="field-feedback"></span>
+                </div>
+
+                <div class="field-group">
+                    <label for="regPassword">Пароль</label>
+                    <div class="input-wrap">
+                        <input type="password" id="regPassword" class="with-toggle" placeholder="Минимум 6 символов (буквы и цифры)" maxlength="100" autocomplete="new-password"
+                               oninput="validatePasswordField(false); validateConfirmField(false);" onblur="validatePasswordField(true)">
+                        <button type="button" class="toggle-pw-btn" onclick="togglePasswordVisibility('regPassword', this)" title="Показать/скрыть пароль">👁</button>
+                    </div>
+                    <div id="pwStrengthWrap" class="pw-strength-wrap">
+                        <div class="pw-strength-bar"><div id="pwStrengthFill" class="pw-strength-fill"></div></div>
+                        <span id="pwStrengthLabel" class="pw-strength-label"></span>
+                    </div>
+                    <span id="errPassword" class="field-feedback"></span>
+                </div>
+
+                <div class="field-group">
+                    <label for="regPasswordConfirm">Повторите пароль</label>
+                    <div class="input-wrap">
+                        <input type="password" id="regPasswordConfirm" class="with-toggle" placeholder="Повторите пароль" maxlength="100" autocomplete="new-password"
+                               oninput="validateConfirmField(false)" onblur="validateConfirmField(true)">
+                        <button type="button" class="toggle-pw-btn" onclick="togglePasswordVisibility('regPasswordConfirm', this)" title="Показать/скрыть пароль">👁</button>
+                    </div>
+                    <span id="errPasswordConfirm" class="field-feedback"></span>
+                </div>
+
+                <button type="submit" id="registerSubmitBtn" class="auth-submit">Зарегистрироваться</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Лента сообщений -->
+    <div id="messages"></div>
+
+    <!-- Индикатор «печатает...» -->
+    <div id="typingIndicator"></div>
+
+    <!-- Индикатор переподключения (при обрыве сети на телефоне) -->
+    <div id="reconnectBanner">Соединение потеряно. Переподключение к серверу...</div>
+
+    <!-- Баннер блокировки (если пользователя забанили прямо в сессии) -->
+    <div id="banBanner"></div>
+
+    <!-- Поле отправки сообщения -->
+    <div class="input-area" id="inputArea">
+        <input type="text" id="messageText" placeholder="Сообщение..." autocomplete="off"
+               onkeydown="if(event.key === 'Enter') sendMessage()"
+               oninput="notifyTyping()"
+               onfocus="setTimeout(scrollToBottom, 250)">
+        <button id="sendBtn" onclick="sendMessage()">Отправить</button>
+    </div>
+
+    <!-- Универсальное модальное окно (Бан / Разбан / Редактирование) -->
+    <div id="actionModal" class="modal-backdrop" onclick="if(event.target === this) closeModal()">
+        <div class="modal-box">
+            <h4 id="modalTitle" class="modal-title"></h4>
+            <p id="modalDesc" class="modal-desc"></p>
+            <div id="modalChips" class="reason-chips" style="display:none;"></div>
+            <input type="text" id="modalInput" class="modal-input" autocomplete="off"
+                   onkeydown="if(event.key === 'Enter') submitModal()">
+            <div class="modal-actions">
+                <button class="modal-btn modal-cancel" onclick="closeModal()">Отмена</button>
+                <button id="modalConfirmBtn" class="modal-btn modal-confirm" onclick="submitModal()">Подтвердить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Глобальное состояние клиентской сессии
+    let ws = null;
+    let token = null;
+    let currentUser = {};         // {id, username, displayName, isAdmin, isBanned}
+    let onlineUsers = [];         // Список пользователей онлайн
+    let allUsers = [];            // Полный список пользователей (для админа)
+    let adminFilter = "all";      // Текущий фильтр админ-панели: all | online | banned
+    let notifications = [];       // Персональные уведомления пользователя
+    let unreadCount = 0;
+
+    // Стабильность WebSocket (heartbeat + автоматическое переподключение для мобильных устройств)
+    let manualLogout = false;
+    let isReconnecting = false;
+    let reconnectAttempts = 0;
+    let reconnectTimer = null;
+    let pingInterval = null;
+    let initialConnectedOnce = false;
+
+    // Индикатор набора текста
+    const typingUsers = new Map(); // user_id -> {name, timeoutId}
+    let lastTypingSent = 0;
+
+    // Состояние модального окна и проверки логина
+    let modalHandler = null;
+    let usernameCheckTimer = null;
+    let usernameAvailability = null; // null | true | false
+
+    // Правила валидации регистрации (синхронизированы с backend schemas.py)
+    const USERNAME_RE = /^[a-z][a-z0-9_.-]{2,23}$/;
+    const USERNAME_BAD_SEQ_RE = /(\.\.|__|--) | [.-]$/;
+    const DISPLAY_NAME_RE = /^[a-zA-Zа-яА-ЯёЁ0-9 .\-]+$/;
+    const HAS_LETTER_RE = /[a-zA-Zа-яА-ЯёЁ]/;
+    const HAS_DIGIT_RE = /\d/;
+    const RESERVED_USERNAMES = new Set([
+        "admin", "administrator", "root", "system", "moderator",
+        "support", "bot", "server", "null", "undefined"
+    ]);
+    const RESERVED_DISPLAY_NAMES = new Set([
+        "администратор", "админ", "admin", "administrator",
+        "система", "system", "модератор", "moderator", "поддержка", "support"
+    ]);
+
+    // --- Безопасное экранирование HTML (защита от XSS) ---
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return "";
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function formatLocalTime(isoStr, fallback = "") {
+        if (!isoStr) return fallback;
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return fallback;
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function formatLocalDateTime(isoStr, fallback = "") {
+        if (!isoStr) return fallback;
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return fallback;
+        return d.toLocaleString([], { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.textContent = show ? "🙈" : "👁";
+    }
+
+    // Разбор текста ошибки из ответа FastAPI (в т.ч. Pydantic 422)
+    function extractErrorMessage(data, fallback = "Произошла ошибка") {
+        if (!data) return fallback;
+        if (typeof data.detail === "string") return data.detail;
+        if (Array.isArray(data.detail) && data.detail.length > 0) {
+            const msg = data.detail[0].msg || fallback;
+            return msg.replace(/^Value error,\s*/i, "");
+        }
+        return fallback;
+    }
+
+    // --- Всплывающие уведомления (Toasts) ---
+    function showToast(title, message, kind = "info", duration = 6000) {
+        const container = document.getElementById("toastContainer");
+        const toast = document.createElement("div");
+        const cls = kind === "ban" ? "toast-ban"
+                  : kind === "unban" ? "toast-unban"
+                  : kind === "warn" ? "toast-warn" : "";
+        toast.className = `toast ${cls}`;
+        toast.innerHTML = `
+            <div>
+                <div class="toast-title">${escapeHtml(title)}</div>
+                <div>${escapeHtml(message)}</div>
+            </div>
+            <button class="toast-close" onclick="this.parentElement.remove()">×</button>
+        `;
+        container.appendChild(toast);
+        if (duration > 0) {
+            setTimeout(() => {
+                if (toast.parentElement) toast.remove();
+            }, duration);
+        }
+    }
+
+    // --- Валидация полей регистрации ---
+    function setFieldState(inputId, feedbackId, state, message = "") {
+        const input = document.getElementById(inputId);
+        const fb = document.getElementById(feedbackId);
+        if (!input || !fb) return;
+
+        input.classList.remove("input-invalid", "input-valid");
+        fb.classList.remove("error", "ok");
+        fb.textContent = message;
+
+        if (state === "error") {
+            input.classList.add("input-invalid");
+            fb.classList.add("error");
+        } else if (state === "ok") {
+            input.classList.add("input-valid");
+            fb.classList.add("ok");
+        }
+    }
+
+    function clearRegisterValidation() {
+        setFieldState("regDisplayName", "errDisplayName", "neutral", "");
+        setFieldState("regUsername", "errUsername", "neutral", "");
+        setFieldState("regPassword", "errPassword", "neutral", "");
+        setFieldState("regPasswordConfirm", "errPasswordConfirm", "neutral", "");
+        document.getElementById("pwStrengthWrap").style.display = "none";
+        usernameAvailability = null;
+    }
+
+    function validateDisplayNameField(forceShowEmpty = false) {
+        const raw = document.getElementById("regDisplayName").value;
+        const cleaned = raw.trim().replace(/\s+/g, " ");
+        if (!cleaned) {
+            if (forceShowEmpty) {
+                setFieldState("regDisplayName", "errDisplayName", "error", "Введите имя пользователя.");
+            } else {
+                setFieldState("regDisplayName", "errDisplayName", "neutral", "");
+            }
+            return false;
+        }
+        if (cleaned.length < 2 || cleaned.length > 40) {
+            setFieldState("regDisplayName", "errDisplayName", "error", "Имя должно содержать от 2 до 40 символов.");
+            return false;
+        }
+        if (!DISPLAY_NAME_RE.test(cleaned)) {
+            setFieldState("regDisplayName", "errDisplayName", "error", "Только буквы (рус./лат.), цифры, пробел, точка и дефис.");
+            return false;
+        }
+        if (!HAS_LETTER_RE.test(cleaned)) {
+            setFieldState("regDisplayName", "errDisplayName", "error", "Имя должно содержать хотя бы одну букву.");
+            return false;
+        }
+        if (RESERVED_DISPLAY_NAMES.has(cleaned.toLowerCase())) {
+            setFieldState("regDisplayName", "errDisplayName", "error", "Это имя зарезервировано системой.");
+            return false;
+        }
+        setFieldState("regDisplayName", "errDisplayName", "ok", "✓ Корректное имя");
+        return true;
+    }
+
+    function validateUsernameSyntax(cleaned) {
+        if (!cleaned) return "Введите логин.";
+        if (cleaned.length < 3 || cleaned.length > 24) return "Логин должен содержать от 3 до 24 символов.";
+        if (!USERNAME_RE.test(cleaned)) {
+            return "Начинается с латинской буквы; только латиница, цифры и _ . -";
+        }
+        if (/(\.\.|__|--)/.test(cleaned) || /[.-]$/.test(cleaned)) {
+            return "Без двойных символов (.., __, --) и точки/дефиса в конце.";
+        }
+        if (RESERVED_USERNAMES.has(cleaned)) return "Этот логин зарезервирован системой.";
+        return null;
+    }
+
+    function validateUsernameField(forceShowEmpty = false) {
+        const raw = document.getElementById("regUsername").value;
+        const cleaned = raw.trim().toLowerCase();
+        if (!cleaned) {
+            usernameAvailability = null;
+            if (forceShowEmpty) {
+                setFieldState("regUsername", "errUsername", "error", "Введите логин.");
+            } else {
+                setFieldState("regUsername", "errUsername", "neutral", "");
+            }
+            return false;
+        }
+        const err = validateUsernameSyntax(cleaned);
+        if (err) {
+            usernameAvailability = false;
+            setFieldState("regUsername", "errUsername", "error", err);
+            return false;
+        }
+        if (usernameAvailability === false) {
+            setFieldState("regUsername", "errUsername", "error", "Этот логин уже занят.");
+            return false;
+        }
+        if (usernameAvailability === true) {
+            setFieldState("regUsername", "errUsername", "ok", "✓ Логин свободен");
+        } else {
+            setFieldState("regUsername", "errUsername", "neutral", "Проверка доступности...");
+        }
+        return true;
+    }
+
+    function onRegUsernameInput() {
+        usernameAvailability = null;
+        if (usernameCheckTimer) clearTimeout(usernameCheckTimer);
+
+        const cleaned = document.getElementById("regUsername").value.trim().toLowerCase();
+        // Перепроверяем пароль, т.к. он не может совпадать с логином
+        if (document.getElementById("regPassword").value) {
+            validatePasswordField(false);
+        }
+
+        const okSyntax = validateUsernameField(false);
+        if (!okSyntax || !cleaned) return;
+
+        usernameCheckTimer = setTimeout(async () => {
+            try {
+                const res = await fetch(`/check-username?username=${encodeURIComponent(cleaned)}`);
+                const data = await res.json();
+                // Убеждаемся, что пользователь не изменил поле, пока шел запрос
+                const currentVal = document.getElementById("regUsername").value.trim().toLowerCase();
+                if (currentVal !== cleaned) return;
+
+                usernameAvailability = !!data.available;
+                if (data.available) {
+                    setFieldState("regUsername", "errUsername", "ok", "✓ " + (data.message || "Логин свободен"));
+                } else {
+                    setFieldState("regUsername", "errUsername", "error", data.message || "Этот логин уже занят");
+                }
+            } catch (e) {
+                usernameAvailability = null;
+            }
+        }, 350);
+    }
+
+    function updatePasswordStrength(pw) {
+        const wrap = document.getElementById("pwStrengthWrap");
+        const fill = document.getElementById("pwStrengthFill");
+        const label = document.getElementById("pwStrengthLabel");
+        if (!pw) {
+            wrap.style.display = "none";
+            return;
+        }
+        wrap.style.display = "flex";
+        let score = 0;
+        if (pw.length >= 6) score++;
+        if (pw.length >= 10) score++;
+        if (HAS_LETTER_RE.test(pw) && HAS_DIGIT_RE.test(pw)) score++;
+        if (/[A-ZА-ЯЁ]/.test(pw) && /[^a-zA-Zа-яА-ЯёЁ0-9]/.test(pw)) score++;
+
+        if (score <= 1) {
+            fill.style.width = "30%";
+            fill.style.background = "#d32f2f";
+            label.style.color = "#c62828";
+            label.textContent = "Надежность: слабый";
+        } else if (score === 2) {
+            fill.style.width = "65%";
+            fill.style.background = "#ed6c02";
+            label.style.color = "#e65100";
+            label.textContent = "Надежность: средний";
+        } else {
+            fill.style.width = "100%";
+            fill.style.background = "#2e7d32";
+            label.style.color = "#1b5e20";
+            label.textContent = "Надежность: высокий";
+        }
+    }
+
+    function validatePasswordField(forceShowEmpty = false) {
+        const pw = document.getElementById("regPassword").value;
+        const username = document.getElementById("regUsername").value.trim().toLowerCase();
+        updatePasswordStrength(pw);
+
+        if (!pw) {
+            if (forceShowEmpty) {
+                setFieldState("regPassword", "errPassword", "error", "Введите пароль.");
+            } else {
+                setFieldState("regPassword", "errPassword", "neutral", "");
+            }
+            return false;
+        }
+        if (pw !== pw.trim() || !pw.trim()) {
+            setFieldState("regPassword", "errPassword", "error", "Пароль не должен начинаться или заканчиваться пробелом.");
+            return false;
+        }
+        if (pw.length < 6 || pw.length > 100) {
+            setFieldState("regPassword", "errPassword", "error", "Пароль должен содержать от 6 до 100 символов.");
+            return false;
+        }
+        if (!HAS_LETTER_RE.test(pw) || !HAS_DIGIT_RE.test(pw)) {
+            setFieldState("regPassword", "errPassword", "error", "Пароль должен содержать минимум 1 букву и 1 цифру.");
+            return false;
+        }
+        if (username && pw.toLowerCase() === username) {
+            setFieldState("regPassword", "errPassword", "error", "Пароль не должен совпадать с логином.");
+            return false;
+        }
+        setFieldState("regPassword", "errPassword", "ok", "✓ Пароль соответствует требованиям");
+        return true;
+    }
+
+    function validateConfirmField(forceShowEmpty = false) {
+        const pw = document.getElementById("regPassword").value;
+        const confirm = document.getElementById("regPasswordConfirm").value;
+        if (!confirm) {
+            if (forceShowEmpty) {
+                setFieldState("regPasswordConfirm", "errPasswordConfirm", "error", "Повторите пароль.");
+            } else {
+                setFieldState("regPasswordConfirm", "errPasswordConfirm", "neutral", "");
+            }
+            return false;
+        }
+        if (pw !== confirm) {
+            setFieldState("regPasswordConfirm", "errPasswordConfirm", "error", "Пароли не совпадают.");
+            return false;
+        }
+        setFieldState("regPasswordConfirm", "errPasswordConfirm", "ok", "✓ Пароли совпадают");
+        return true;
+    }
+
+    // --- Авторизация и регистрация ---
+    function showAuthAlert(text, type = "error") {
+        const el = document.getElementById("authAlert");
+        el.textContent = text;
+        el.className = `auth-alert ${type}`;
+    }
+
+    function clearAuthAlert() {
+        const el = document.getElementById("authAlert");
+        el.textContent = "";
+        el.className = "auth-alert";
+    }
+
+    function switchAuthTab(mode) {
+        clearAuthAlert();
+        const isLogin = mode === "login";
+        document.getElementById("tabLogin").classList.toggle("active", isLogin);
+        document.getElementById("tabRegister").classList.toggle("active", !isLogin);
+        document.getElementById("loginForm").style.display = isLogin ? "flex" : "none";
+        document.getElementById("registerForm").style.display = isLogin ? "none" : "flex";
+    }
+
+    async function register() {
+        clearAuthAlert();
+        const okName = validateDisplayNameField(true);
+        const okUser = validateUsernameField(true);
+        const okPass = validatePasswordField(true);
+        const okConf = validateConfirmField(true);
+
+        if (!okName || !okUser || !okPass || !okConf) {
+            showAuthAlert("Исправьте отмеченные поля перед регистрацией.");
+            return;
+        }
+
+        const displayName = document.getElementById("regDisplayName").value.trim().replace(/\s+/g, " ");
+        const username = document.getElementById("regUsername").value.trim().toLowerCase();
+        const password = document.getElementById("regPassword").value;
+        const confirm = document.getElementById("regPasswordConfirm").value;
+
+        const btn = document.getElementById("registerSubmitBtn");
+        btn.disabled = true;
+        try {
+            const res = await fetch("/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    username: username,
+                    display_name: displayName,
+                    password: password,
+                    password_confirm: confirm
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                // Подсвечиваем конкретные поля, если сервер вернул Pydantic 422
+                if (Array.isArray(data.detail)) {
+                    data.detail.forEach(item => {
+                        const loc = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : "";
+                        const msg = (item.msg || "Некорректное значение").replace(/^Value error,\s*/i, "");
+                        if (loc === "display_name") setFieldState("regDisplayName", "errDisplayName", "error", msg);
+                        else if (loc === "username") setFieldState("regUsername", "errUsername", "error", msg);
+                        else if (loc === "password") setFieldState("regPassword", "errPassword", "error", msg);
+                        else if (loc === "password_confirm") setFieldState("regPasswordConfirm", "errPasswordConfirm", "error", msg);
+                    });
+                }
+                showAuthAlert(extractErrorMessage(data, "Ошибка регистрации"));
+                return;
+            }
+
+            // Очищаем форму регистрации и выполняем автоматический вход
+            document.getElementById("regDisplayName").value = "";
+            document.getElementById("regUsername").value = "";
+            document.getElementById("regPassword").value = "";
+            document.getElementById("regPasswordConfirm").value = "";
+            clearRegisterValidation();
+
+            document.getElementById("loginUsername").value = data.username;
+            document.getElementById("loginPassword").value = password;
+            showAuthAlert("Регистрация успешна! Выполняется вход...", "success");
+            await login(true);
+        } catch (e) {
+            showAuthAlert("Сетевая ошибка сервера. Попробуйте позже.");
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function login(fromRegister = false) {
+        if (!fromRegister) clearAuthAlert();
+        const u = document.getElementById("loginUsername").value.trim();
+        const p = document.getElementById("loginPassword").value;
+
+        if (!u || !p) {
+            showAuthAlert("Введите логин и пароль.");
+            return;
+        }
+
+        const formData = new URLSearchParams();
+        formData.append("username", u);
+        formData.append("password", p);
+
+        const btn = document.getElementById("loginSubmitBtn");
+        btn.disabled = true;
+        try {
+            const res = await fetch("/token", { method: "POST", body: formData });
+            const data = await res.json();
+
+            if (res.ok) {
+                token = data.access_token;
+                sessionStorage.setItem("chat_token", token);
+                currentUser = {
+                    id: data.user_id,
+                    username: data.username,
+                    displayName: data.display_name || data.username,
+                    isAdmin: data.is_admin,
+                    isBanned: false
+                };
+                document.getElementById("loginPassword").value = "";
+                startChat();
+            } else {
+                showAuthAlert(extractErrorMessage(data, "Неверный логин или пароль"));
+            }
+        } catch (e) {
+            showAuthAlert("Сетевая ошибка сервера.");
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    // Восстановление сессии при обновлении вкладки (sessionStorage изолирован для каждой вкладки)
+    async function tryRestoreSession() {
+        const savedToken = sessionStorage.getItem("chat_token");
+        if (!savedToken) return;
+
+        try {
+            const res = await fetch("/me", {
+                headers: { "Authorization": `Bearer ${savedToken}` }
+            });
+            const data = await res.json();
+            if (res.ok) {
+                token = savedToken;
+                currentUser = {
+                    id: data.id,
+                    username: data.username,
+                    displayName: data.display_name || data.username,
+                    isAdmin: data.is_admin,
+                    isBanned: false
+                };
+                startChat();
+            } else {
+                sessionStorage.removeItem("chat_token");
+                if (res.status === 403) {
+                    showAuthAlert(extractErrorMessage(data, "Ваш аккаунт заблокирован администратором."));
+                }
+            }
+        } catch (e) {}
+    }
+
+    // --- Управление панелями ---
+    function closeAllPanels() {
+        ["notifPanel", "onlinePanel", "adminPanel"].forEach(id => {
+            document.getElementById(id).style.display = "none";
+        });
+    }
+
+    function togglePanel(panelId) {
+        const panel = document.getElementById(panelId);
+        const willOpen = panel.style.display !== "block";
+        closeAllPanels();
+        if (willOpen) {
+            panel.style.display = "block";
+            if (panelId === "adminPanel" && currentUser.isAdmin) {
+                loadAdminUsers();
+            }
+            if (panelId === "notifPanel") {
+                renderNotifications();
+            }
+        }
+    }
+
+    // --- Шапка и состояние блокировки ---
+    function updateHeader() {
+        const badge = currentUser.isAdmin ? " 🛡" : "";
+        document.getElementById("headerText").textContent = `${currentUser.displayName}${badge}`;
+        const sub = document.getElementById("headerSub");
+        sub.style.display = "block";
+        const roleText = currentUser.isAdmin ? "Администратор" : "Пользователь";
+        const statusPart = isReconnecting ? "Переподключение..." : `Онлайн: ${onlineUsers.length}`;
+        sub.textContent = `@${currentUser.username} • ${roleText} • ${statusPart}`;
+        document.getElementById("onlineCountBadge").textContent = onlineUsers.length;
+        document.getElementById("adminBtn").style.display = currentUser.isAdmin ? "inline-flex" : "none";
+    }
+
+    function setBannedState(isBanned, reason = "", adminName = "", bannedAt = "") {
+        currentUser.isBanned = isBanned;
+        const banner = document.getElementById("banBanner");
+        const input = document.getElementById("messageText");
+        const sendBtn = document.getElementById("sendBtn");
+
+        if (isBanned) {
+            closeAllPanels();
+            const whenPart = bannedAt ? ` (${bannedAt})` : "";
+            const whoPart = adminName ? ` администратором ${adminName}` : "";
+            banner.innerHTML = `
+                <strong>🚫 Ваш аккаунт заблокирован${escapeHtml(whoPart)}${escapeHtml(whenPart)}</strong>
+                <div>Причина: ${escapeHtml(reason || "Нарушение правил чата")}</div>
+                <div style="margin-top:4px; font-size:12px; color:#7f1d1d;">
+                    Отправка и получение новых сообщений приостановлены. Если администратор разблокирует вас, доступ восстановится автоматически.
+                </div>
+            `;
+            banner.style.display = "block";
+            input.disabled = true;
+            input.placeholder = "Вы заблокированы...";
+            sendBtn.disabled = true;
+            document.getElementById("typingIndicator").style.display = "none";
+        } else {
+            banner.style.display = "none";
+            banner.innerHTML = "";
+            input.disabled = false;
+            input.placeholder = "Сообщение...";
+            sendBtn.disabled = false;
+        }
+    }
+
+    // --- Персональные уведомления ---
+    function updateNotifBadge() {
+        const badge = document.getElementById("notifBadge");
+        if (unreadCount > 0) {
+            badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+            badge.style.display = "inline-flex";
+        } else {
+            badge.style.display = "none";
+        }
+    }
+
+    function renderNotifications() {
+        const list = document.getElementById("notificationsList");
+        if (!notifications.length) {
+            list.innerHTML = `<div class="empty-state">У вас пока нет уведомлений.</div>`;
+            return;
+        }
+        list.innerHTML = notifications.map(n => {
+            const icon = n.type === "ban" ? "🚫"
+                       : n.type === "unban" ? "✅"
+                       : n.type === "role" ? "🛡"
+                       : n.type === "message_deleted" ? "🗑" : "ℹ️";
+            return `
+                <div class="notif-item type-${escapeHtml(n.type)} ${n.is_read ? "" : "unread"}">
+                    <div class="notif-item-head">
+                        <span class="notif-item-title">${icon} ${escapeHtml(n.title)}</span>
+                        <span class="notif-item-time">${escapeHtml(formatLocalDateTime(n.created_at, n.time_label || ""))}</span>
+                    </div>
+                    <div>${escapeHtml(n.message)}</div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    async function markAllNotificationsRead() {
+        if (!token) return;
+        try {
+            const res = await fetch("/notifications/read", {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+            if (res.ok) {
+                notifications.forEach(n => n.is_read = true);
+                unreadCount = 0;
+                updateNotifBadge();
+                renderNotifications();
+            }
+        } catch (e) {}
+    }
+
+    function pushIncomingNotification(notif, showPopup = true) {
+        if (!notif) return;
+        notifications.unshift(notif);
+        if (!notif.is_read) unreadCount += 1;
+        updateNotifBadge();
+        renderNotifications();
+        if (showPopup) {
+            const kind = notif.type === "ban" ? "ban"
+                       : notif.type === "unban" ? "unban"
+                       : notif.type === "message_deleted" ? "warn" : "info";
+            showToast(notif.title, notif.message, kind, kind === "ban" || kind === "unban" ? 8000 : 6000);
+        }
+    }
+
+    // --- Список пользователей онлайн (для всех) ---
+    function renderOnlineUsers() {
+        const list = document.getElementById("onlineUsersList");
+        if (!onlineUsers.length) {
+            list.innerHTML = `<div class="empty-state">Никого нет в сети.</div>`;
+            return;
+        }
+        list.innerHTML = onlineUsers.map(u => {
+            const adminBadge = u.is_admin ? `<span class="role-pill pill-admin">🛡 Админ</span>` : "";
+            const youBadge = u.id === currentUser.id ? `<span class="role-pill pill-you">Вы</span>` : "";
+            return `
+                <div class="admin-user-row">
+                    <div class="user-info-col">
+                        <div class="user-main-line">
+                            <span class="status-dot dot-online"></span>
+                            <b>${escapeHtml(u.display_name || u.username)}</b>
+                            <span class="author-login">@${escapeHtml(u.username)}</span>
+                            ${adminBadge} ${youBadge}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    // --- Админ-панель ---
+    async function loadAdminUsers() {
+        if (!currentUser.isAdmin || !token) return;
+        try {
+            const res = await fetch("/admin/users", {
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+            if (res.ok) {
+                allUsers = await res.json();
+                renderAdminUsers();
+            }
+        } catch (e) {}
+    }
+
+    function setAdminFilter(filter) {
+        adminFilter = filter;
+        document.querySelectorAll(".admin-tab").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.filter === filter);
+        });
+        renderAdminUsers();
+    }
+
+    function renderAdminUsers() {
+        const total = allUsers.length;
+        const onlineCnt = allUsers.filter(u => u.is_online && !u.is_banned).length;
+        const bannedCnt = allUsers.filter(u => u.is_banned).length;
+
+        document.getElementById("countAll").textContent = total;
+        document.getElementById("countOnline").textContent = onlineCnt;
+        document.getElementById("countBanned").textContent = bannedCnt;
+
+        const query = (document.getElementById("adminSearchInput").value || "").trim().toLowerCase();
+        const filtered = allUsers.filter(u => {
+            if (adminFilter === "online" && (!u.is_online || u.is_banned)) return false;
+            if (adminFilter === "banned" && !u.is_banned) return false;
+            if (query) {
+                const hay = `${u.display_name} ${u.username}`.toLowerCase();
+                if (!hay.includes(query)) return false;
+            }
+            return true;
+        });
+
+        const list = document.getElementById("adminUsersList");
+        if (!filtered.length) {
+            list.innerHTML = `<div class="empty-state">Пользователи не найдены.</div>`;
+            return;
+        }
+
+        list.innerHTML = "";
+        filtered.forEach(u => {
+            const row = document.createElement("div");
+            row.className = "admin-user-row" + (u.is_banned ? " banned-row" : "");
+
+            const dotClass = u.is_banned ? "dot-banned" : (u.is_online ? "dot-online" : "dot-offline");
+            const statusText = u.is_banned ? "Заблокирован" : (u.is_online ? "Онлайн" : "Офлайн");
+            const adminPill = u.is_admin ? `<span class="role-pill pill-admin">🛡 Админ</span>` : "";
+            const bannedPill = u.is_banned ? `<span class="role-pill pill-banned">🚫 Бан</span>` : "";
+            const youPill = u.id === currentUser.id ? `<span class="role-pill pill-you">Вы</span>` : "";
+
+            const banDetails = u.is_banned
+                ? `<div class="ban-reason-line">Причина: ${escapeHtml(u.ban_reason || "Нарушение правил чата")}</div>`
+                : "";
+
+            let actionsHtml = "";
+            if (u.id === currentUser.id) {
+                actionsHtml = `<span style="color:#777; font-size:12px;">Это вы</span>`;
+            } else if (u.is_banned) {
+                actionsHtml = `<button class="act-btn btn-unban" onclick="openUnbanModal(${u.id})">Разбанить</button>`;
+            } else if (!u.is_admin) {
+                actionsHtml = `
+                    <button class="act-btn btn-ban" onclick="openBanModal(${u.id})">Бан</button>
+                    <button class="act-btn btn-role" onclick="toggleAdminRole(${u.id}, true)" title="Выдать права администратора">+Админ</button>
+                `;
+            } else if (u.username.toLowerCase() !== "admin") {
+                actionsHtml = `<button class="act-btn btn-role" onclick="toggleAdminRole(${u.id}, false)">Снять админа</button>`;
+            } else {
+                actionsHtml = `<span style="color:#00695c; font-size:11.5px; font-weight:600;">Главный админ</span>`;
+            }
+
+            row.innerHTML = `
+                <div class="user-info-col">
+                    <div class="user-main-line">
+                        <span class="status-dot ${dotClass}" title="${statusText}"></span>
+                        <b>${escapeHtml(u.display_name || u.username)}</b>
+                        <span class="author-login">@${escapeHtml(u.username)}</span>
+                        ${adminPill} ${bannedPill} ${youPill}
+                    </div>
+                    <div class="user-sub-line">ID: ${u.id} • ${statusText} • Сообщений: ${u.messages_count || 0}</div>
+                    ${banDetails}
+                </div>
+                <div class="row-actions">${actionsHtml}</div>
+            `;
+            list.appendChild(row);
+        });
+    }
+
+    // --- Модальные окна (Бан / Разбан / Редактирование) ---
+    function openModal({ title, desc, placeholder, defaultValue = "", chips = [], confirmText = "Подтвердить", danger = false, onSubmit }) {
+        document.getElementById("modalTitle").textContent = title;
+        document.getElementById("modalDesc").textContent = desc;
+
+        const input = document.getElementById("modalInput");
+        input.placeholder = placeholder || "";
+        input.value = defaultValue;
+
+        const chipsWrap = document.getElementById("modalChips");
+        chipsWrap.innerHTML = "";
+        if (chips.length) {
+            chipsWrap.style.display = "flex";
+            chips.forEach(c => {
+                const chipBtn = document.createElement("button");
+                chipBtn.type = "button";
+                chipBtn.className = "reason-chip";
+                chipBtn.textContent = c;
+                chipBtn.onclick = () => {
+                    input.value = c;
+                    input.focus();
+                };
+                chipsWrap.appendChild(chipBtn);
+            });
+        } else {
+            chipsWrap.style.display = "none";
+        }
+
+        const confirmBtn = document.getElementById("modalConfirmBtn");
+        confirmBtn.textContent = confirmText;
+        confirmBtn.className = "modal-btn modal-confirm" + (danger ? " danger" : "");
+
+        modalHandler = onSubmit;
+        document.getElementById("actionModal").classList.add("open");
+        setTimeout(() => input.focus(), 40);
+    }
+
+    function closeModal() {
+        document.getElementById("actionModal").classList.remove("open");
+        modalHandler = null;
+    }
+
+    async function submitModal() {
+        if (!modalHandler) return;
+        const val = document.getElementById("modalInput").value;
+        const fn = modalHandler;
+        closeModal();
+        await fn(val);
+    }
+
+    function openBanModal(userId) {
+        const user = allUsers.find(u => u.id === userId);
+        const label = user ? `${user.display_name} (@${user.username})` : `ID ${userId}`;
+        openModal({
+            title: "Заблокировать пользователя",
+            desc: `Укажите причину блокировки для ${label}. Пользователь сразу получит уведомление.`,
+            placeholder: "Причина блокировки...",
+            defaultValue: "Нарушение правил чата",
+            chips: ["Спам", "Оскорбления", "Флуд", "Нарушение правил чата"],
+            confirmText: "Заблокировать",
+            danger: true,
+            onSubmit: async (reason) => {
+                const res = await fetch(`/admin/ban/${userId}`, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ reason: reason.trim() || "Нарушение правил чата" })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast("Пользователь заблокирован", `${label} получил уведомление о блокировке.`, "warn", 4500);
+                    await loadAdminUsers();
+                } else {
+                    showToast("Ошибка", extractErrorMessage(data, "Не удалось заблокировать"), "ban");
+                }
+            }
+        });
+    }
+
+    function openUnbanModal(userId) {
+        const user = allUsers.find(u => u.id === userId);
+        const label = user ? `${user.display_name} (@${user.username})` : `ID ${userId}`;
+        openModal({
+            title: "Разблокировать пользователя",
+            desc: `Снять блокировку с ${label}? Пользователь получит уведомление о разблокировке.`,
+            placeholder: "Комментарий (необязательно)...",
+            defaultValue: "",
+            chips: ["Амнистия", "Срок блокировки истек", "Ошибочная блокировка"],
+            confirmText: "Разбанить",
+            danger: false,
+            onSubmit: async (comment) => {
+                const res = await fetch(`/admin/unban/${userId}`, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ comment: comment.trim() || null })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast("Пользователь разблокирован", `${label} снова может пользоваться чатом.`, "unban", 4500);
+                    await loadAdminUsers();
+                } else {
+                    showToast("Ошибка", extractErrorMessage(data, "Не удалось разблокировать"), "ban");
+                }
+            }
+        });
+    }
+
+    async function toggleAdminRole(userId, makeAdmin) {
+        const user = allUsers.find(u => u.id === userId);
+        const label = user ? `${user.display_name} (@${user.username})` : `ID ${userId}`;
+        const q = makeAdmin
+            ? `Назначить пользователя ${label} администратором?`
+            : `Снять права администратора с ${label}?`;
+        if (!confirm(q)) return;
+
+        const res = await fetch(`/admin/role/${userId}`, {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${token}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ is_admin: makeAdmin })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showToast("Роль обновлена", `${label}: ${makeAdmin ? "выданы права администратора" : "права администратора сняты"}.`, "info", 4500);
+            await loadAdminUsers();
+        } else {
+            showToast("Ошибка", extractErrorMessage(data, "Не удалось изменить роль"), "ban");
+        }
+    }
+
+    // --- Запуск чата, Heartbeat и Авто-переподключение WebSocket ---
+    function stopWsTimers() {
+        if (pingInterval) {
+            clearInterval(pingInterval);
+            pingInterval = null;
+        }
+        if (reconnectTimer) {
+            clearTimeout(reconnectTimer);
+            reconnectTimer = null;
+        }
+    }
+
+    function startChat() {
+        manualLogout = false;
+        isReconnecting = false;
+        reconnectAttempts = 0;
+        initialConnectedOnce = false;
+
+        document.getElementById("authBox").style.display = "none";
+        document.getElementById("messages").style.display = "flex";
+        document.getElementById("inputArea").style.display = "flex";
+        document.getElementById("notifBtn").style.display = "inline-flex";
+        document.getElementById("onlineBtn").style.display = "inline-flex";
+        document.getElementById("logoutBtn").style.display = "inline-flex";
+        document.getElementById("reconnectBanner").style.display = "none";
+
+        closeAllPanels();
+        setBannedState(false);
+        updateHeader();
+
+        connectWebSocket();
+    }
+
+    function connectWebSocket() {
+        if (!token || manualLogout) return;
+        stopWsTimers();
+
+        if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+            return;
+        }
+
+        const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
+        const socket = new WebSocket(`${wsProto}//${location.host}/ws/chat/?token=${encodeURIComponent(token)}`);
+        ws = socket;
+
+        socket.onopen = () => {
+            const wasReconnect = isReconnecting;
+            isReconnecting = false;
+            reconnectAttempts = 0;
+            document.getElementById("reconnectBanner").style.display = "none";
+            updateHeader();
+
+            if (!initialConnectedOnce) {
+                initialConnectedOnce = true;
+                appendSysMsg("Соединение установлено.");
+            } else if (wasReconnect) {
+                showToast("Связь восстановлена", "Соединение с сервером снова активно.", "unban", 3000);
+            }
+
+            // Отправляем keepalive-ping каждые 25 секунд, чтобы мобильная сеть и Nginx не обрывали канал
+            pingInterval = setInterval(() => {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    try {
+                        ws.send(JSON.stringify({ type: "ping" }));
+                    } catch (e) {}
+                }
+            }, 25000);
+        };
+
+        socket.onmessage = function (event) {
+            const data = JSON.parse(event.data);
+
+            if (data.type === "pong") {
+                return;
+            }
+
+            if (data.type === "history") {
+                document.getElementById("messages").innerHTML = "";
+                (data.messages || []).forEach(msg => appendMsg(msg));
+                return;
+            }
+
+            if (data.type === "notifications_init") {
+                notifications = data.notifications || [];
+                unreadCount = data.unread_count || 0;
+                updateNotifBadge();
+                renderNotifications();
+
+                if (!isReconnecting) {
+                    const importantUnread = notifications
+                        .filter(n => !n.is_read && ["unban", "ban", "role", "message_deleted"].includes(n.type))
+                        .slice(0, 3);
+                    importantUnread.forEach(n => {
+                        const kind = n.type === "unban" ? "unban"
+                                   : n.type === "ban" ? "ban"
+                                   : n.type === "message_deleted" ? "warn" : "info";
+                        showToast(n.title, n.message, kind, 8000);
+                    });
+                }
+                return;
+            }
+
+            if (data.type === "notification") {
+                pushIncomingNotification(data.notification, true);
+                return;
+            }
+
+            if (data.type === "active_users") {
+                onlineUsers = data.users || [];
+                updateHeader();
+                renderOnlineUsers();
+                return;
+            }
+
+            if (data.type === "users_updated") {
+                if (currentUser.isAdmin && document.getElementById("adminPanel").style.display === "block") {
+                    loadAdminUsers();
+                }
+                return;
+            }
+
+            if (data.type === "banned" || data.banned) {
+                if (data.notification) {
+                    pushIncomingNotification(data.notification, false);
+                }
+                showToast("🚫 Вы заблокированы", data.text || "Ваш аккаунт заблокирован администратором.", "ban", 9000);
+                setBannedState(true, data.reason, data.admin_name, data.banned_at);
+                appendSysMsg(data.text || "Вы были заблокированы администратором.");
+                return;
+            }
+
+            if (data.type === "unbanned") {
+                if (data.notification) {
+                    pushIncomingNotification(data.notification, false);
+                }
+                showToast("✅ Аккаунт разблокирован!", data.text || "Доступ к чату восстановлен.", "unban", 9000);
+                setBannedState(false);
+                if (Array.isArray(data.history)) {
+                    document.getElementById("messages").innerHTML = "";
+                    data.history.forEach(msg => appendMsg(msg));
+                }
+                appendSysMsg(data.text || "Ваш аккаунт разблокирован администратором.");
+                return;
+            }
+
+            if (data.type === "role_updated") {
+                currentUser.isAdmin = !!data.is_admin;
+                updateHeader();
+                if (!currentUser.isAdmin && document.getElementById("adminPanel").style.display === "block") {
+                    closeAllPanels();
+                }
+                refreshMessageAdminControls();
+                pushIncomingNotification(data.notification, true);
+                return;
+            }
+
+            if (data.type === "typing") {
+                handleRemoteTyping(data.user_id, data.display_name);
+                return;
+            }
+
+            if (data.type === "message_edited") {
+                const bodyEl = document.querySelector(`#msg-${data.message_id} .msg-body`);
+                if (bodyEl) bodyEl.textContent = data.text;
+                const editedEl = document.querySelector(`#msg-${data.message_id} .edited-tag`);
+                if (editedEl) editedEl.textContent = "(ред.)";
+                return;
+            }
+
+            if (data.type === "message_deleted" || data.delete) {
+                const el = document.getElementById(`msg-${data.message_id}`);
+                if (el) el.remove();
+                return;
+            }
+
+            if (data.type === "error") {
+                showToast("Ошибка", data.text || "Действие недоступно", "ban", 4500);
+                return;
+            }
+
+            if (data.type === "system" || data.system) {
+                appendSysMsg(data.text);
+                return;
+            }
+
+            if (data.type === "message" || data.id) {
+                clearTypingUser(data.user_id);
+                appendMsg(data);
+            }
+        };
+
+        socket.onerror = () => {
+            // Ошибка всегда сопровождается onclose, где запускается переподключение
+        };
+
+        socket.onclose = (event) => {
+            if (pingInterval) {
+                clearInterval(pingInterval);
+                pingInterval = null;
+            }
+            if (ws === socket) {
+                ws = null;
+            }
+            if (manualLogout || !token) return;
+
+            // Код 1008 — истекший токен или блокировка аккаунта на этапе подключения
+            if (event && event.code === 1008) {
+                logout();
+                showAuthAlert("Сессия завершена или аккаунт заблокирован. Войдите снова.");
+                return;
+            }
+
+            // Автоматическое переподключение при обрыве связи (особенно важно для мобильных браузеров)
+            isReconnecting = true;
+            updateHeader();
+            document.getElementById("reconnectBanner").style.display = "block";
+
+            reconnectAttempts += 1;
+            const delay = Math.min(1500 * reconnectAttempts, 8000);
+            reconnectTimer = setTimeout(() => {
+                connectWebSocket();
+            }, delay);
+        };
+    }
+
+    // Мгновенно восстанавливаем соединение при возврате в приложение на телефоне или появлении сети
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && token && !manualLogout) {
+            if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
+                connectWebSocket();
+            }
+        }
+    });
+
+    window.addEventListener("online", () => {
+        if (token && !manualLogout) {
+            if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
+                connectWebSocket();
+            }
+        }
+    });
+
+    function logout() {
+        manualLogout = true;
+        isReconnecting = false;
+        stopWsTimers();
+
+        if (ws) {
+            ws.onclose = null;
+            ws.onerror = null;
+            ws.close();
+            ws = null;
+        }
+        sessionStorage.removeItem("chat_token");
+        token = null;
+        currentUser = {};
+        onlineUsers = [];
+        allUsers = [];
+        notifications = [];
+        unreadCount = 0;
+        typingUsers.forEach(entry => clearTimeout(entry.timeoutId));
+        typingUsers.clear();
+
+        document.getElementById("messages").innerHTML = "";
+        document.getElementById("onlineUsersList").innerHTML = "";
+        document.getElementById("adminUsersList").innerHTML = "";
+        document.getElementById("notificationsList").innerHTML = "";
+        document.getElementById("messageText").value = "";
+        document.getElementById("typingIndicator").style.display = "none";
+        document.getElementById("reconnectBanner").style.display = "none";
+        document.getElementById("toastContainer").innerHTML = "";
+
+        closeAllPanels();
+        setBannedState(false);
+
+        document.getElementById("messages").style.display = "none";
+        document.getElementById("inputArea").style.display = "none";
+        document.getElementById("notifBtn").style.display = "none";
+        document.getElementById("onlineBtn").style.display = "none";
+        document.getElementById("adminBtn").style.display = "none";
+        document.getElementById("logoutBtn").style.display = "none";
+        document.getElementById("headerSub").style.display = "none";
+        document.getElementById("authBox").style.display = "flex";
+        document.getElementById("headerText").textContent = "Авторизация";
+        switchAuthTab("login");
+    }
+
+    // --- Индикатор набора текста ---
+    function notifyTyping() {
+        if (!ws || ws.readyState !== WebSocket.OPEN || currentUser.isBanned) return;
+        const now = Date.now();
+        if (now - lastTypingSent > 1500) {
+            lastTypingSent = now;
+            try {
+                ws.send(JSON.stringify({ type: "typing" }));
+            } catch (e) {}
+        }
+    }
+
+    function handleRemoteTyping(userId, displayName) {
+        if (userId === currentUser.id) return;
+        if (typingUsers.has(userId)) {
+            clearTimeout(typingUsers.get(userId).timeoutId);
+        }
+        const timeoutId = setTimeout(() => {
+            typingUsers.delete(userId);
+            renderTypingIndicator();
+        }, 2500);
+        typingUsers.set(userId, { name: displayName, timeoutId });
+        renderTypingIndicator();
+    }
+
+    function clearTypingUser(userId) {
+        if (typingUsers.has(userId)) {
+            clearTimeout(typingUsers.get(userId).timeoutId);
+            typingUsers.delete(userId);
+            renderTypingIndicator();
+        }
+    }
+
+    function renderTypingIndicator() {
+        const el = document.getElementById("typingIndicator");
+        const names = Array.from(typingUsers.values()).map(v => v.name);
+        if (!names.length) {
+            el.style.display = "none";
+            el.textContent = "";
+            return;
+        }
+        el.style.display = "block";
+        if (names.length === 1) {
+            el.textContent = `${names[0]} печатает...`;
+        } else if (names.length === 2) {
+            el.textContent = `${names[0]} и ${names[1]} печатают...`;
+        } else {
+            el.textContent = `Несколько пользователей печатают...`;
+        }
+    }
+
+    // --- Отправка, редактирование и удаление сообщений ---
+    function sendMessage() {
+        if (currentUser.isBanned) return;
+        const input = document.getElementById("messageText");
+        const text = input.value.trim();
+        if (!text) return;
+
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+            showToast("Нет соединения", "Дождитесь переподключения к серверу.", "warn", 3000);
+            connectWebSocket();
+            return;
+        }
+
+        ws.send(JSON.stringify({ type: "message", text: text }));
+        input.value = "";
+        input.focus();
+    }
+
+    function openEditMsgModal(msgId) {
+        const bodyEl = document.querySelector(`#msg-${msgId} .msg-body`);
+        const currentText = bodyEl ? bodyEl.textContent : "";
+        openModal({
+            title: "Редактировать сообщение",
+            desc: "Измененный текст сразу обновится у всех участников чата.",
+            placeholder: "Текст сообщения...",
+            defaultValue: currentText,
+            confirmText: "Сохранить",
+            onSubmit: async (newText) => {
+                const cleaned = newText.trim();
+                if (!cleaned) return;
+                const res = await fetch(`/messages/${msgId}`, {
+                    method: "PUT",
+                    headers: {
+                        "Authorization": `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ content: cleaned })
+                });
+                if (!res.ok) {
+                    const data = await res.json();
+                    showToast("Ошибка", extractErrorMessage(data, "Не удалось изменить сообщение"), "ban");
+                }
+            }
+        });
+    }
+
+    async function deleteMsg(id) {
+        if (!confirm("Удалить это сообщение для всех?")) return;
+        const res = await fetch(`/messages/${id}`, {
+            method: "DELETE",
+            headers: { "Authorization": `Bearer ${token}` }
+        });
+        if (!res.ok) {
+            const data = await res.json();
+            showToast("Ошибка", extractErrorMessage(data, "Не удалось удалить сообщение"), "ban");
+        }
+    }
+
+    function appendMsg(data) {
+        // Не дублируем сообщение, если оно уже есть в DOM
+        if (data.id && document.getElementById(`msg-${data.id}`)) return;
+
+        const msgDiv = document.createElement("div");
+        const isMine = data.user_id === currentUser.id;
+        msgDiv.className = "msg " + (isMine ? "my-message" : "other-message");
+        msgDiv.id = `msg-${data.id}`;
+        msgDiv.dataset.ownerId = String(data.user_id);
+
+        const displayName = data.display_name || data.username;
+        const adminBadge = data.is_admin ? `<span class="role-pill pill-admin">🛡 Админ</span>` : "";
+        const editedHtml = `<span class="edited-tag">${data.edited ? "(ред.)" : ""}</span>`;
+        const editBtn = isMine
+            ? `<button class="msg-action-btn edit-btn" onclick="openEditMsgModal(${data.id})" title="Редактировать">✎</button>`
+            : "";
+        const delBtn = (isMine || currentUser.isAdmin)
+            ? `<button class="msg-action-btn delete-btn" onclick="deleteMsg(${data.id})" title="Удалить">✖</button>`
+            : "";
+
+        msgDiv.innerHTML = `
+            <div class="meta">
+                <div class="meta-author">
+                    <span class="author-name">${escapeHtml(displayName)}</span>
+                    <span class="author-login">@${escapeHtml(data.username)}</span>
+                    ${adminBadge}
+                </div>
+                <div class="meta-right">
+                    ${editedHtml}
+                    <span>${escapeHtml(formatLocalTime(data.full_timestamp, data.timestamp || ""))}</span>
+                    ${editBtn}
+                    ${delBtn}
+                </div>
+            </div>
+            <div class="msg-body">${escapeHtml(data.text)}</div>
+        `;
+        document.getElementById("messages").appendChild(msgDiv);
+        scrollToBottom();
+    }
+
+    function refreshMessageAdminControls() {
+        document.querySelectorAll("#messages .msg[data-owner-id]").forEach(el => {
+            const ownerId = Number(el.dataset.ownerId);
+            const msgId = Number(el.id.replace("msg-", ""));
+            const right = el.querySelector(".meta-right");
+            if (!right) return;
+            const existingDel = right.querySelector(".delete-btn");
+            const canDelete = (ownerId === currentUser.id) || currentUser.isAdmin;
+            if (canDelete && !existingDel) {
+                const btn = document.createElement("button");
+                btn.className = "msg-action-btn delete-btn";
+                btn.title = "Удалить";
+                btn.textContent = "✖";
+                btn.onclick = () => deleteMsg(msgId);
+                right.appendChild(btn);
+            } else if (!canDelete && existingDel) {
+                existingDel.remove();
+            }
+        });
+    }
+
+    function appendSysMsg(text) {
+        const msgDiv = document.createElement("div");
+        msgDiv.className = "msg system";
+        msgDiv.textContent = text;
+        document.getElementById("messages").appendChild(msgDiv);
+        scrollToBottom();
+    }
+
+    function scrollToBottom() {
+        const m = document.getElementById("messages");
+        m.scrollTop = m.scrollHeight;
+    }
+
+    // При загрузке страницы пробуем восстановить активную сессию вкладки
+    window.addEventListener("DOMContentLoaded", tryRestoreSession);
+</script>
+</body>
+</html>

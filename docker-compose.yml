@@ -1,0 +1,59 @@
+# Конфигурация микросервисов чата для запуска через Docker Compose
+services:
+  # Обратный прокси-сервер Nginx — единая точка входа для HTTP и WebSocket
+  nginx:
+    image: nginx:alpine
+    ports:
+      # Проброс 80-го порта контейнера на 80-й порт хоста (доступ по http://localhost)
+      - "80:80"
+    volumes:
+      # Подключение локальной конфигурации Nginx в режиме «только для чтения»
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      # Nginx запускается после создания контейнера веб-приложения
+      - web
+    networks:
+      - chat_network
+
+  # Основной бэкенд-сервис на FastAPI + Uvicorn
+  web:
+    # Сборка образа из локального Dockerfile
+    build: .
+    environment:
+      # Строка подключения к контейнеру базы данных по внутреннему имени сервиса db
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db/chatdb
+    depends_on:
+      db:
+        # Ждем, пока PostgreSQL пройдет healthcheck и будет готов принимать подключения
+        condition: service_healthy
+    networks:
+      - chat_network
+
+  # Сервис реляционной базы данных PostgreSQL
+  db:
+    image: postgres:15-alpine
+    environment:
+      # Учетные данные и имя создаваемой базы данных
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=chatdb
+    volumes:
+      # Именованный том для сохранности данных БД между перезапусками контейнеров
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - chat_network
+    # Периодическая проверка готовности PostgreSQL принимать запросы
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d chatdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+# Общая изолированная сеть для взаимодействия контейнеров по их именам
+networks:
+  chat_network:
+    driver: bridge
+
+# Постоянное хранилище данных PostgreSQL
+volumes:
+  pgdata:

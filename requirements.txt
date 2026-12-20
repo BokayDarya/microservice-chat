@@ -1,0 +1,26 @@
+# Веб-фреймворк FastAPI и ASGI-сервер Uvicorn
+fastapi==0.103.2
+uvicorn==0.23.2
+
+# ORM SQLAlchemy и асинхронный драйвер для PostgreSQL
+sqlalchemy==2.0.21
+asyncpg==0.28.0
+
+# Поддержка протокола WebSocket для чата в реальном времени
+websockets==11.0.3
+
+# Валидация схем данных и загрузка конфигурации из переменных окружения
+pydantic==2.4.2
+pydantic-settings==2.0.3
+
+# Авторизация через JWT-токены и безопасное хэширование паролей (bcrypt)
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==3.2.2
+
+# Разбор данных HTML-форм (необходимо для OAuth2PasswordRequestForm в /token)
+python-multipart==0.0.6
+
+# Инструменты для автоматического тестирования API
+pytest==7.4.2
+httpx==0.25.0
