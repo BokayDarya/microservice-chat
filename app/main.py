@@ -462,6 +462,12 @@ async def get_user_ws(token: str, db: AsyncSession) -> Optional[models.User]:
         return None
 
 
+@app.get("/health")
+async def health_check():
+    """Проверка работоспособности сервиса для облачного хостинга (Render / Docker healthcheck)."""
+    return {"status": "ok"}
+
+
 # --- RESTful Эндпоинты ---
 @app.get("/", response_class=FileResponse)
 async def get_chat_page():
